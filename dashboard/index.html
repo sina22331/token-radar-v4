@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — every pre-token protocol, ranked by launch value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="mark">◉</div>
+    <div>
+      <h1>TOKEN <span>RADAR</span> <em>v4</em></h1>
+      <p class="tag">Every protocol with no token yet, ranked by what its launch would be worth.</p>
+    </div>
+  </div>
+  <div class="meta">
+    <div>Snapshot <b id="as-of">—</b> · DefiLlama</div>
+    <div><span id="total-n">—</span> protocols · <span id="pre-n">—</span> pre-token · <span id="live-n">—</span> already trading</div>
+    <div>Model <b>radar-6</b> · fitted, not hand-ranked</div>
+  </div>
+</header>
+
+<section class="kpis" aria-label="Headline figures">
+  <div class="kpi"><div class="kpi-v" id="kpi-accounted">—</div><div class="kpi-l">protocols accounted for — none dropped</div><div class="kpi-s" id="kpi-accounted-s">—</div></div>
+  <div class="kpi"><div class="kpi-v" id="kpi-rows">—</div><div class="kpi-l">rows on the board</div><div class="kpi-s" id="kpi-rows-s">—</div></div>
+  <div class="kpi"><div class="kpi-v" id="kpi-hash">—</div><div class="kpi-l">hash-fold median error</div><div class="kpi-s" id="kpi-hash-s">—</div></div>
+  <div class="kpi"><div class="kpi-v" id="kpi-brier">—</div><div class="kpi-l">launch-odds Brier score, 5-fold CV</div><div class="kpi-s" id="kpi-brier-s">—</div></div>
+</section>
+
+<p class="selfcheck" id="selfcheck">Self-check: loading the fitted model…</p>
+
+
+<section class="toolbar" aria-label="Filters">
+  <input id="q" type="search" placeholder="Search name or slug…" autocomplete="off">
+  <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+  <select id="chain" aria-label="Chain"><option value="">All chains</option></select>
+  <label class="slider">Min 12m odds <output id="odds-out">0%</output>
+    <input id="min-odds" type="range" min="0" max="60" step="5" value="0">
+  </label>
+  <select id="min-ev" aria-label="Minimum expected value">
+    <option value="0">Any expected value</option>
+    <option value="100000">≥ $100K</option>
+    <option value="500000">≥ $500K</option>
+    <option value="1000000">≥ $1M</option>
+    <option value="5000000">≥ $5M</option>
+  </select>
+  <select id="verdict" aria-label="Farm verdict">
+    <option value="">Any verdict</option>
+    <option value="FARM">FARM only</option>
+    <option value="MARGINAL">MARGINAL only</option>
+    <option value="SKIP">SKIP only</option>
+  </select>
+  <select id="sort" aria-label="Sort by">
+    <option value="ev">Sort: expected value</option>
+    <option value="fitted">Sort: fitted market cap</option>
+    <option value="odds">Sort: launch odds</option>
+    <option value="tvl">Sort: TVL</option>
+    <option value="growth">Sort: 7-day growth</option>
+    <option value="age">Sort: age</option>
+  </select>
+  <label class="check"><input id="watch-only" type="checkbox"> Watchlist only (40)</label>
+  <div class="tiers" role="group" aria-label="Capital tier">
+    <button data-tier="0">$100</button>
+    <button data-tier="1" class="on">$1,000</button>
+    <button data-tier="2">$10,000</button>
+  </div>
+</section>
+
+
+<h2 class="board-h">The board <span id="board-count"></span></h2>
+<p class="board-sub">Expected value = fitted market cap × P(launch in 12 months). Click a row for its detail, model breakdown and farm plan. Ranks are the model's claim, never make.fun's.</p>
+<table class="board">
+  <thead><tr>
+    <th>#</th><th>Protocol</th><th>Category</th><th>Chains</th><th class="num">TVL</th><th class="num">7D</th><th class="num">Age</th><th class="num">Fit ×</th><th class="num">Odds 12m</th><th class="num">Expected value</th><th class="num">P10–P90</th><th class="num">Net / hour</th><th>Verdict</th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<section class="detail" id="detail" hidden aria-label="Protocol detail"></section>
+
+<section class="howto" aria-label="How this board is built">
+  <h2>How this board is built — read this before trusting a rank</h2>
+  <p><b>Expected value = fitted market cap × P(launch in 12 months).</b> The fitted market cap is a
+  shrinkage blend, in log space, of the protocol's own category's priced peers, its economic family's
+  anchor category and the global median of the 128 priced peers (market cap / TVL), tilted by a fitted
+  size slope — large protocols trade at lower multiples of TVL. The blend weight is chosen by three
+  held-out schemes, not by hand. Launch odds come from a logistic survival model on no-token age, size,
+  category token rate and growth, with its penalty chosen by 5-fold CV on Brier score.</p>
+  <p><b>Every term has to earn its keep.</b> Each candidate pricing term (size, category blend, 7-day
+  growth, no-token age, chain breadth) is fitted on one half of the priced peers and judged on the other,
+  on both a hash fold and a walk-forward fold. A term is kept only when it lowers the median error on
+  <i>both</i> folds. Growth and age fail as pricing terms here — their signal lives in the odds half,
+  where they belong. The ablation table below names every kept and dropped term with its numbers.</p>
+  <p><b>Already-launched tokens are separated, not hidden.</b> Two watchlist members record no token in
+  the snapshot but their token already trades (USDD, TAO). They stay on the board, because the coverage
+  gate requires every watchlist slug, but at 10% residual value with a visible flag, so a token that
+  already launched can never top a board of launches that have not happened yet. “Records no token” is
+  DefiLlama's record, never proof a protocol has none.</p>
+</section>
+
+<section class="valid" id="validation" aria-label="Validation">
+  <h2>Validation — the model has to earn its keep</h2>
+  <div class="valid-grid">
+    <div>
+      <h3>Ablation: every term tested on two held-out folds</h3>
+      <table class="mini"><thead><tr><th>Variant</th><th class="num">Hash-fold</th><th class="num">Walk-forward</th><th>Kept?</th></tr></thead><tbody id="ablation"></tbody></table>
+      <p class="fine" id="ablation-note"></p>
+    </div>
+    <div>
+      <h3>Method comparison, identical hash folds</h3>
+      <table class="mini"><thead><tr><th>Method</th><th class="num">Hash-fold</th><th class="num">Within 2×</th><th class="num">Walk-forward</th></tr></thead><tbody id="methods"></tbody></table>
+      <h3>Shrinkage weight k, three schemes</h3>
+      <table class="mini"><thead><tr><th>k</th><th class="num">Hash-fold</th><th class="num">5-fold</th><th class="num">Walk-fwd</th><th class="num">Mean</th></tr></thead><tbody id="shrinkage"></tbody></table>
+      <p class="fine">No single scheme identifies k sharply, so k is the lowest mean of the three medians.</p>
+    </div>
+    <div>
+      <h3>Odds calibration deciles</h3>
+      <table class="mini"><thead><tr><th>Decile</th><th class="num">Mean predicted</th><th class="num">Actual rate</th><th class="num">n</th></tr></thead><tbody id="calibration"></tbody></table>
+      <h3>Category multiples (fitted, with P10–P90)</h3>
+      <table class="mini"><thead><tr><th>Category</th><th class="num">Peers</th><th class="num">Median ×</th><th class="num">Fitted ×</th><th class="num">Token rate</th></tr></thead><tbody id="categories"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="ledger" aria-label="Ledger">
+  <h2>The ledger — all 758 protocols, in four lanes</h2>
+  <div class="lanes" id="lanes"></div>
+  <h3>Set aside: above-floor pre-token protocols the house rule leaves out</h3>
+  <table class="mini"><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th>Why it is not ranked as a launch</th></tr></thead><tbody id="excluded"></tbody></table>
+  <h3>Live tokens, set aside at the market's own values</h3>
+  <table class="mini"><thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">Multiple</th></tr></thead><tbody id="live"></tbody></table>
+</section>
+
+<footer>
+  <p id="assumptions">—</p>
+  <p>“Records no token” is DefiLlama's record, never proof a protocol has none. Implied values are this
+  model's claim from the sealed snapshot, never a prediction that a token launches, or when. Farm plans
+  cost gas and capital; a token may never launch. Data: DefiLlama protocols endpoint, snapshot
+  <span id="as-of-2">—</span>.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="validation.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
